@@ -3,6 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -69,10 +70,25 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://localhost:3000"
     csrf_enabled: bool = True
     cookie_secure: bool = False
+    frontend_dist_dir: str = ""
+    auto_seed_users: bool = False
 
     # Drift / Alerting thresholds (Sec 9.3)
     error_alert_threshold_pct: float = 15.0
     anomaly_zscore_threshold: float = 2.5
+
+    @model_validator(mode="after")
+    def _normalize_db_urls(self) -> "Settings":
+        db = self.database_url.strip()
+        if db.startswith("postgres://"):
+            db = "postgresql://" + db[len("postgres://") :]
+        if db.startswith("postgresql://"):
+            self.database_url = "postgresql+asyncpg://" + db[len("postgresql://") :]
+            if "sync_database_url" not in self.model_fields_set:
+                self.sync_database_url = "postgresql+psycopg://" + db[len("postgresql://") :]
+        elif db.startswith("postgresql+asyncpg://") and "sync_database_url" not in self.model_fields_set:
+            self.sync_database_url = "postgresql+psycopg://" + db[len("postgresql+asyncpg://") :]
+        return self
 
     @property
     def stores_list(self) -> list[str]:

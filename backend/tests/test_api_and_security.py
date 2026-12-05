@@ -229,3 +229,33 @@ def test_worker_process_job_handles_ingest_and_missing_job(test_env_dir):
     with SyncSessionLocal() as db:
         done_job = db.query(Job).filter(Job.job_id == jid).first()
         assert done_job.status == JobStatus.SUCCEEDED
+
+
+@pytest.mark.asyncio
+async def test_cloud_database_url_normalization_and_spa_static_mount(tmp_path, monkeypatch):
+    from app.core.config import Settings, get_settings
+    from app.main import create_app
+    from httpx import ASGITransport, AsyncClient
+
+    monkeypatch.delenv("SYNC_DATABASE_URL", raising=False)
+    cfg = Settings(database_url="postgres://user:pass@dpg-host:5432/salesiq")
+    assert cfg.database_url == "postgresql+asyncpg://user:pass@dpg-host:5432/salesiq"
+    assert cfg.sync_database_url == "postgresql+psycopg://user:pass@dpg-host:5432/salesiq"
+
+    dist_dir = tmp_path / "dist"
+    (dist_dir / "assets").mkdir(parents=True)
+    (dist_dir / "index.html").write_text("<html><body>SalesIQ SPA</body></html>", encoding="utf-8")
+
+    monkeypatch.setenv("FRONTEND_DIST_DIR", str(dist_dir))
+    get_settings.cache_clear()
+    try:
+        spa_app = create_app()
+        async with AsyncClient(transport=ASGITransport(app=spa_app), base_url="http://test") as ac:
+            home = await ac.get("/")
+            assert home.status_code == 200
+            assert "SalesIQ SPA" in home.text
+            api_404 = await ac.get("/api/v1/does-not-exist")
+            assert api_404.status_code == 404
+    finally:
+        monkeypatch.delenv("FRONTEND_DIST_DIR", raising=False)
+        get_settings.cache_clear()
