@@ -596,20 +596,40 @@ export default function App() {
             </form>
 
             <div style={{ marginTop: 24, paddingTop: 16, borderTop: "1px solid var(--border)" }}>
-              <p className="kpi-label" style={{ margin: "0 0 8px" }}>Role permissions in this workspace</p>
+              <p className="kpi-label" style={{ margin: "0 0 8px" }}>Select demo role (click to fill credentials)</p>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
-                <div style={{ padding: 8, borderRadius: 8, background: "var(--surface-low)", border: "1px solid var(--border)" }}>
-                  <strong style={{ display: "block", fontSize: 12 }}>Viewer</strong>
-                  <span className="kpi-label">Read-only</span>
-                </div>
-                <div style={{ padding: 8, borderRadius: 8, background: "var(--surface-low)", border: "1px solid var(--border)" }}>
-                  <strong style={{ display: "block", fontSize: 12 }}>Analyst</strong>
-                  <span className="kpi-label">Plans & alerts</span>
-                </div>
-                <div style={{ padding: 8, borderRadius: 8, background: "var(--surface-low)", border: "1px solid var(--border)" }}>
-                  <strong style={{ display: "block", fontSize: 12 }}>Admin</strong>
-                  <span className="kpi-label">Models & users</span>
-                </div>
+                {[
+                  { label: "Viewer", desc: "Read-only", email: "viewer@ssip.example.com", pass: "ViewerPass123!" },
+                  { label: "Analyst", desc: "Plans & alerts", email: "analyst@ssip.example.com", pass: "AnalystPass123!" },
+                  { label: "Admin", desc: "Models & users", email: "admin@ssip.example.com", pass: "AdminPass123!" },
+                ].map((preset) => {
+                  const selected = email.trim().toLowerCase() === preset.email;
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => {
+                        setEmail(preset.email);
+                        setPassword(preset.pass);
+                        setLoginError(null);
+                      }}
+                      style={{
+                        textAlign: "left",
+                        cursor: "pointer",
+                        padding: 8,
+                        borderRadius: 8,
+                        color: "var(--text)",
+                        background: selected ? "var(--primary-tint)" : "var(--surface-low)",
+                        border: `1px solid ${selected ? "var(--primary)" : "var(--border)"}`,
+                      }}
+                    >
+                      <strong style={{ display: "block", fontSize: 12, color: selected ? "var(--primary)" : "var(--text)" }}>
+                        {preset.label}
+                      </strong>
+                      <span className="kpi-label">{preset.desc}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
