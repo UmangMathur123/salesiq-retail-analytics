@@ -36,11 +36,31 @@ async def test_rbac_viewer_analyst_admin_permissions(client):
         )
     ).status_code == 403
     assert (await client.get("/api/v1/users", headers=v_headers)).status_code == 403
+    assert (
+        await client.post(
+            "/api/v1/users",
+            json={"email": "self1@ssip.example.com", "password": "SelfPass123!", "role": "Viewer"},
+        )
+    ).status_code in (401, 403)
+    assert (
+        await client.post(
+            "/api/v1/users",
+            json={"email": "self2@ssip.example.com", "password": "SelfPass123!", "role": "Viewer"},
+            headers=v_headers,
+        )
+    ).status_code == 403
 
     # Analyst can run what-if, update inventory, query AI, but cannot access Admin routes
     analyst = await _login(client, "analyst@ssip.example.com", "AnalystPass123!")
     a_headers = {"Authorization": f"Bearer {analyst['access_token']}"}
     assert (await client.get("/api/v1/users", headers=a_headers)).status_code == 403
+    assert (
+        await client.post(
+            "/api/v1/users",
+            json={"email": "self3@ssip.example.com", "password": "SelfPass123!", "role": "Analyst"},
+            headers=a_headers,
+        )
+    ).status_code == 403
 
 
 @pytest.mark.asyncio
